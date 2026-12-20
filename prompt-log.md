@@ -2,7 +2,113 @@
 
 This log lists the prompts sent to the page-building chat that shaped the final page, in the order they were sent. Each is pasted verbatim, with no changes (including typos). Prompts that were sent but are not reproduced here are listed under "Not available".
 
-## Prompt 1 (verbatim). Fix list A to D
+## Prompt 1 (verbatim). Set the context and get a plan
+````text
+Context: I am building a single-file interactive HTML activity for a predictive analytics course (BUAN/ECON 381). It covers two tasks on two different public datasets.
+
+The regression task predicts the median earnings, in dollars (earnings), of a college's former students 10 years after entry from the college's tuition (tuition_in_state), average monthly faculty salary (faculty_salary_monthly), instructional spending per student (instr_spend_per_fte), Pell share (pct_pell), federal loan share (pct_fed_loan), undergraduate enrollment (undergrad_enrollment), part-time share (pct_part_time), control (control) and predominant degree (predominant_degree), in order to decide which colleges a student-loan lender or employer should treat as stronger bets. It uses the U.S. Department of Education College Scorecard, institution-level data (collegescorecard.ed.gov/data), with 2,997 institutions after cleaning. All rows are embedded. I expect faculty_salary_monthly to be the key input (Pearson correlation with earnings about 0.65), but the page should compute and mark it from the correlation matrix.
+
+The classification task predicts whether a mortgage application is denied (denied = 1) or approved (0) from loan amount (loan_amount), income (income), property value (property_value), debt-to-income ratio (dti), loan-to-value ratio (ltv), loan term (loan_term), loan type (loan_type), loan purpose (loan_purpose), lien position (lien_subordinate) and line-of-credit flag (open_end_loc), in order to decide which applicants need a stronger file or a different loan type. It uses the 2024 HMDA (Home Mortgage Disclosure Act) public loan-level data for San Diego County (FFIEC HMDA Data Browser). After cleaning there are 50,439 applications, 21.8% of them denied, and the page embeds a seeded random sample of 2,500 (seed 381).
+
+My data files and codebook are attached, along with the project instructions.
+
+Ask: Read the instructions and propose a build plan: the Parts of the page (0 through 9), the panels in each Part, and the JavaScript functions each panel needs. Do not write code yet.
+
+Constraints: One .html file with its own CSS and JavaScript. No external libraries, no network requests, data embedded in the page.
+
+Verify: List anything in the instructions that my data cannot support, and any question you need answered before we start. In particular, check that the spline's quartile knots work for the key regression input, and that the classification minority class stays above 20% in the embedded sample and in each training partition.
+````
+
+## Prompt 2 (verbatim). Page skeleton and styles
+````text
+Context: We agreed on the build plan above.pl
+Ask: Write the page skeleton: a header, a navigation bar linking to Parts 0 through 9, an empty section for each Part, and my two datasets embedded as JavaScript arrays. Write the CSS for the whole page: headings, explanatory text, panels, controls, tables, and figure captions.
+Constraints: Readable on a laptop and a phone. Controls are labeled and usable by keyboard. One color palette throughout: training data blue, holdout data red.
+Verify: Tell me how to confirm the page opens offline with no console errors, and print the row and column counts of each embedded dataset to the console.
+````
+
+## Prompt 3 (verbatim). Shared tools
+````text
+Context: The skeleton is working.
+Ask: Add shared JavaScript helpers used by every panel: a seeded random number generator, a function that partitions rows into training and holdout sets for a given seed and training share, a function that assigns training rows to K folds, a function that standardizes inputs using training means and standard deviations, and chart helpers that draw scatter plots, histograms, bar charts, and line plots as SVG.
+Constraints: Every panel that uses randomness has a seed field, a lock-seed checkbox that starts unchecked, and a Restore defaults link.
+Verify: At seed [10], print the training row indices to the console, and add a button that downloads them as a CSV so my R and Python scripts can use the same rows.
+````
+
+## Prompt 4 (verbatim). Descriptive panels (regression, Part 1)
+Sent with the bracket "[regression / classification]" left in, exactly as shown. The page-building chat took regression first. Part 5, the classification version, was requested later in the fix list (Prompt 11).
+````text
+Context: Shared tools are working. My variable types and definitions are in the attached codebook.
+Ask: Build the descriptive section for the [regression / classification] task: a data card, a variable table, a distribution explorer with a variable dropdown and summary statistics, and a correlation matrix with values printed in the cells. For regression, add an input-versus-output scatter with a dropdown for the input. For classification, add class counts, distributions split by class, and a two-input scatter colored by class.
+Constraints: Histograms for numeric variables, bar charts for categorical variables. All charts update when a dropdown changes.
+Verify: Print the mean, median, and standard deviation of every numeric variable so I can check them against my scripts.
+````
+
+## Prompt 5 (verbatim). Regression candidates and benchmark, first version
+Sent with the template brackets still unfilled, exactly as shown. The page-building chat asked four questions before building; my answers are in Prompt 6, and the filled-in version is Prompt 7.
+````text
+Context: My regression task predicts [output] and has four segments. Segment 1: polynomials of degree 1 to 4 in one input, [key input], the numeric input most highly correlated with the output. Segment 2: a natural cubic regression spline in that same input, with interior knots at evenly spaced quantiles of the training values (default 3 knots, boundary knots at the training minimum and maximum). Segment 3: a linear regression on [list of inputs] with no nonlinear transformations. Segment 4: [my chosen technique: neural network, support vector machine, tree-based model, or k-nearest neighbors] on the same inputs, predicting the numeric output, with default setting [value]. My error metric is [metric], because [reason].
+Ask: Estimate the models in segments 1 to 3 by least squares and the segment 4 model by its own training method, all on the training partition. Build a panel with seed, training share, and K controls that fills a benchmark table with expected in-sample error, K-fold cross-validated error, and holdout error for every model, all in my error metric. Highlight the polynomial degree with the lowest cross-validated error. Add a plot of the three errors against polynomial degree, grouped bars comparing the optimal polynomial, the spline, and the two multivariate models, a plot of the partition with blue dots for training and red triangles for holdout, checkboxes that overlay each bivariate fitted curve, a predicted-versus-actual plot for each multivariate model, and a control for the number of interior knots from 1 to 5 with the knots marked on the scatter. For the bivariate models, also draw a parameter space search diagram on standardized inputs: level curves of the cost over the intercept and slope of the degree-1 model, and over two coefficients I choose for the optimal polynomial with the others held at their estimates, with the least-squares solution marked and a gradient descent path from a starting guess and learning rate I can set.
+Constraints: Everything recomputes when a control changes. All models use the same partition and the same folds. The segment 4 model uses the page seed for any random step. Show each model's equation or description and its parameter count.
+Verify: At the default settings, print every coefficient, the knot positions, and all twenty-one error values to the console.
+````
+
+## Prompt 6 (verbatim). Answers to the four questions about Prompt 5
+These were chosen or typed in the question card the page-building chat showed. Each question is followed by my answer, as it appears in the chat. The last answer, "depth of k = 3", is my typed text exactly as written; Prompt 7 gives the same setting as a tree depth of 3.
+````text
+Which technique is Segment 4, the model trained on the same inputs to predict earnings?
+Tree-based model
+Which error metric should every benchmark value use (in-sample, cross-validated and holdout)?
+RMSE (dollars)
+Which inputs go into the two multivariate models (Segments 3 and 4)?
+All nine inputs (Recommended)
+What default setting value should Segment 4 start with? Name the setting and the number, for example k = 10 for nearest neighbors, 5 hidden units, cost C = 1, or tree depth 4.
+depth of k = 3
+````
+
+## Prompt 7 (verbatim). Regression candidates and benchmark, filled in
+````text
+Context: My regression task predicts median earnings (in dollars) of former students ten years after they entered college, using College Scorecard data on 2,997 U.S. colleges, and has four segments. Segment 1: polynomials of degree 1 to 4 in one input, faculty_salary_monthly (average monthly faculty salary in dollars), the numeric input most highly correlated with the output (Pearson 0.65). Segment 2: a natural cubic regression spline in that same input, with interior knots at evenly spaced quantiles of the training values (default 3 knots, boundary knots at the training minimum and maximum). Segment 3: a linear regression on all nine inputs with no nonlinear transformations: the seven numeric inputs tuition_in_state, faculty_salary_monthly, instr_spend_per_fte, pct_pell, pct_fed_loan, undergrad_enrollment and pct_part_time, plus control (Public as the reference level, with indicator columns for Private nonprofit and Private for-profit) and predominant_degree (Certificate as the reference level, with indicator columns for Associate and Bachelor), which is 11 predictor columns plus an intercept. Segment 4: a regression tree (a single CART tree, not a forest) on the same 11 predictor columns, predicting the numeric output, with default setting tree depth = 3 and a minimum of 20 training rows per leaf. My error metric is RMSE in dollars, because it matches the least-squares objective used by segments 1 to 3, it is in the same units as earnings, and it penalizes large misses such as the very high-earning private colleges more heavily.
+
+Ask: Estimate the models in segments 1 to 3 by least squares and the segment 4 model by its own training method (greedy recursive splitting that minimizes squared error), all on the training partition. Build a panel with seed, training share, and K controls that fills a benchmark table with expected in-sample error, K-fold cross-validated error, and holdout error for every model, all in RMSE. Highlight the polynomial degree with the lowest cross-validated error. Add a plot of the three errors against polynomial degree, grouped bars comparing the optimal polynomial, the spline, and the two multivariate models, a plot of the partition with blue dots for training and red triangles for holdout, checkboxes that overlay each bivariate fitted curve, a predicted-versus-actual plot for each multivariate model, and a control for the number of interior knots from 1 to 5 with the knots marked on the scatter. For the bivariate models, also draw a parameter space search diagram on standardized inputs: level curves of the cost over the intercept and slope of the degree-1 model, and over two coefficients I choose for the optimal polynomial with the others held at their estimates, with the least-squares solution marked and a gradient descent path from a starting guess and learning rate I can set.
+
+Constraints: Everything recomputes when a control changes. All models use the same partition and the same folds. The segment 4 model uses the page seed for any random step (a single tree has none, so the seed only sets the partition and the folds). Show each model's equation or description and its parameter count (for the tree, the number of leaves and splits). Everything runs offline in plain JavaScript with canvas drawing, no external libraries and no network requests. Use the seeded mulberry32 generator, a default seed of 381, a 70/30 train/holdout split and K = 5.
+
+Verify: At the default settings, print every coefficient, the knot positions, and all twenty-one error values to the console.
+````
+
+## Prompt 8 (verbatim). Classification candidates and benchmark
+````text
+Context: My classification task predicts whether a 2024 San Diego County home-loan application was denied (1) or approved (0), using HMDA public data (sample of 2,500 applications, 22.2% denied). My classification candidates are the linear probability model, the logit model, and the probit model, all using the signal s = b0 + b1*loan_amount + b2*income + b3*property_value + b4*dti + b5*ltv + b6*loan_term + b7*lien_subordinate + b8*open_end_loc + indicator columns for loan_type (Conventional as the reference level, indicators for FHA and VA) + indicator columns for loan_purpose (Purchase as the reference level, indicators for Home improvement, Other purpose, Refinance and Cash-out refinance), which is 14 predictor columns plus an intercept. The six numeric inputs are standardized with the training-partition mean and standard deviation before fitting, and the coefficients are shown on that standardized scale. The fourth model is k-nearest neighbors on the same 14 predictor columns, all standardized with the training-partition means and standard deviations, with default setting k = 15, predicting the share of denied applications among the k nearest training rows (Euclidean distance, ties in distance broken by lower row index).
+
+Ask: Estimate all four on the training partition in JavaScript. Estimate logit and probit by an iterative method run to convergence (Newton-Raphson/IRLS with a tolerance of 1e-8 and a maximum of 50 iterations), and show the iteration count. Build the same benchmark panel as the regression task (seed, training share and K controls, same partition and same folds for all models), reporting both accuracy at a 50% threshold and AUC for each model in-sample, cross-validated, and on the holdout rows, with grouped bars instead of a complexity plot. Add the diagnostics for the holdout rows: a labeled confusion matrix with accuracy, sensitivity, and specificity and a selector to switch among the four models, the four ROC curves overlaid on one plot with the random-ranking diagonal and each AUC in the legend, and a threshold slider that updates the matrix and moves a marker along each curve. On a scatter of two inputs I choose (default dti and loan_amount), shade each model's predicted regions blue and red, holding the other inputs at their training means (or the reference level for indicators). Also show the majority-class baseline accuracy (always predict approved) in the benchmark table for comparison.
+
+Constraints: Report how many LPM fitted values fall below 0 or above 1. k-nearest neighbors must use the page's seed for any random step (it has none, so the seed only sets the partition and the folds). Compute AUC with the rank-based method that gives tied scores their average rank, since k-NN produces many tied scores. Everything runs offline in plain JavaScript with canvas drawing, no external libraries and no network requests, using the seeded mulberry32 generator, a default seed of 381, a 70/30 train/holdout split and K = 5.
+
+Verify: Print each model's coefficients or fitted structure, its confusion matrix, its accuracy, and its AUC on the holdout rows at the default settings.
+````
+
+## Prompt 9 (verbatim). Classification tuning and regularization
+````text
+Context: The classification task (predicting whether a 2024 San Diego County home-loan application was denied, 2,500 HMDA applications) has these models from the benchmark panel: the linear probability model, the logit model, the probit model, and k-nearest neighbors (default k = 15), all on the same 14 standardized predictor columns. I want to tune or regularize each one where that is possible. Classification error means the misclassification rate (1 - accuracy at a 50% threshold) for tuning and for the plots, and every table row also shows AUC.
+
+Ask: Build one panel with a model selector. For each model with coefficients (linear probability, logit, probit), standardize the inputs with training statistics, add a ridge / lasso toggle and a lambda slider on a grid that starts at 0, tune lambda by cross-validation using the same folds as before, and plot each coefficient against lambda. Minimize the mean squared residual / 2 for the linear probability model, and the negative mean log-likelihood for logit and probit, plus lambda * penalty, with penalty = (1/2) * sum of squared coefficients for ridge and sum of absolute coefficients for lasso. Use the grid lambda = 0 plus 50 log-spaced values from 0.0001*lambda_max to lambda_max, where lambda_max = max over columns of |x_j' (y - mean(y))| / n. Solve ridge for the two likelihood models by penalized Newton iterations and lasso by proximal gradient or coordinate descent, run to a tolerance of 1e-8. For k-nearest neighbors, tune k over the odd values 1, 3, ..., 51 by the same cross-validation instead (in-sample error counts each training row as its own nearest neighbor). For every tuned model, plot expected in-sample error in blue and cross-validated error in red against the tuning value with a vertical line at the tuned value. Fill a summary table with one row per model (four rows): what was tuned, the tuned value, and the holdout misclassification rate and AUC before and after.
+
+Constraints: Do not penalize the intercept. At lambda = 0 the coefficients must equal the unregularized ones. The tuned value is chosen by the one-standard-error rule: the simplest setting (largest lambda, largest k) whose cross-validated error is within one standard error of the minimum; also mark the setting with the lowest cross-validated error. "Before" means the unregularized or default setting (lambda = 0, k = 15). If a model cannot be tuned or regularized, show "not applicable" in its row with the reason, and tell me why.
+
+Verify: Print the tuned value and the holdout error and AUC before and after for each row of the table.
+````
+
+## Prompt 10 (verbatim). Replication scripts
+Sent together with a pasted block of the page's console values, which is shown in the chat as an attachment ("Pasted text"). The attachment is not reproduced here, which is why the first line ends with ": ." below.
+````text
+Context: The page is complete. Here are the console values it prints at the default settings: .
+Ask: Write one R script and one Python script that load my cleaned data and the exported training row indices, then reproduce every coefficient and every error in both benchmark tables and both regularization tables.
+Constraints: Use the same fold assignments as the page. Comment every step.
+Verify: Have each script print a table comparing its value, the page's value, and the difference, and flag any difference beyond three significant digits
+````
+
+## Prompt 11 (verbatim). Fix list A to D
 ````text
 The page and scripts are close. Fix everything below in one pass. Leave Part 9 empty (a heading and its placeholder text only) and make sure the empty Part 9 prints no console errors. Do not change anything that already passes the checks: all 338 comparisons in the Python and R scripts must still pass at the end.
 
@@ -36,7 +142,13 @@ D. CLEAN-UP FOR SUBMISSION
 Constraints: One .html file with its own CSS and JavaScript, no external libraries, no network requests, data embedded. Same seed 381, 70% training, K = 5, mulberry32. Do not change any value the page already prints at the defaults for Parts 0 to 3 and 6 to 8.
 ````
 
-## Prompt 2 (verbatim). Insert my text into Parts 1 to 9
+## Prompt 12 (verbatim). Continue
+A one-word message sent after the fix list (Prompt 11), when the page-building chat paused partway through it.
+````text
+continue
+````
+
+## Prompt 13 (verbatim). Insert my text into Parts 1 to 9
 ````text
 CONTEXT
 The page is complete through Part 8 (index.html, v2). Part 9 is still the placeholder "This part is intentionally left empty for now." I have written the explanatory text for Parts 1 to 8 and the closing for Part 9. It is in the block at the bottom of this message, between the lines "BEGIN MY TEXT" and "END MY TEXT".
@@ -332,7 +444,7 @@ Rather than selecting the most complex model or the model that best fits the tra
 END MY TEXT
 ````
 
-## Prompt 3 (verbatim). Audit against the acceptance tests and the rubric
+## Prompt 14 (verbatim). Audit against the acceptance tests and the rubric
 ````text
 Context: Attached are my finished page, both scripts, and the project instructions.
 Ask: Audit the page against the six acceptance tests and the rubric. For each item, say pass or fail and quote the evidence.
@@ -340,22 +452,22 @@ Constraints: Do not fix anything yet. Report only.
 Verify: Give me the list of failures in order of the points at risk.
 ````
 
-## Prompt 4 (verbatim). Resolve all audit findings
+## Prompt 15 (verbatim). Resolve all audit findings
 ````text
 can you please resolve all issues so that it matches the rubric to get the best score possible
 ````
 
-## Prompt 5 (verbatim). Walk me through the last steps
+## Prompt 16 (verbatim). Walk me through the last steps
 ````text
 can you please walk me through the last steps to polish and submit my project
 ````
 
-## Prompt 6 (verbatim). Check everything before the GitHub upload
+## Prompt 17 (verbatim). Check everything before the GitHub upload
 ````text
 please make sure everything that is needed is done up until the github opload
 ````
 
-## Prompt 7 (verbatim). Final clean-up before publishing
+## Prompt 18 (verbatim). Final clean-up before publishing
 ````text
 CONTEXT
 Attached is my project folder (buan381-project.zip): index.html, README.md, codebook.md, prompt-log.md, data/ and scripts/. I am about to publish it on GitHub. I audited it: the page loads with no console errors, the number audit reports 0 disagreements, and the Python script gives 594 values compared, 0 flagged. A few things remain that you can do from this chat.
@@ -380,7 +492,7 @@ Return the updated prompt-log.md and index.html as downloadable files, then:
 ````
 
 ## Appendix. Prompt templates from the project instructions (Step 6)
-These are the recommended prompts printed in the course project instructions, copied word for word, with the bracketed blanks still blank. They are the templates that the build prompts above followed (for example, the fix list refers to "Prompt 4"). They are **not** the messages as I sent them: the filled-in versions of templates 1 to 9, with my own datasets, models and values in place of the brackets, are listed under "Not available". Template 10 was sent as Prompt 3 above. The "Copy" button labels from the web page are left out.
+These are the recommended prompts printed in the course project instructions, copied word for word, with the bracketed blanks still blank. They are the templates that the build prompts above followed (the fix list, Prompt 11, refers to "Prompt 4" by its template number). They are **not** the messages as I sent them: the versions I actually sent, with my own datasets, models and values in place of the brackets, are Prompts 1 to 10 above (template 1 became Prompt 1, template 2 Prompt 2, template 3 Prompt 3, template 4 Prompt 4, template 5 Prompts 5 to 7, template 6 Prompt 8, template 7 Prompt 9 and template 8 Prompt 10). I did not send a filled-in version of template 9, and template 10 was sent as Prompt 14 above. The "Copy" button labels from the web page are left out.
 
 ### Template 1. Set the context and get a plan.
 ````text
@@ -464,9 +576,9 @@ Verify: Give me the list of failures in order of the points at risk.
 
 
 ## Not available
-These prompts were sent to the page-building chat before the first prompt above. Their text is no longer in the conversation, so it is not reproduced and has not been reconstructed.
-- The filled-in versions of the build prompts: the opening prompt (plan for the single-file page, Parts 0 to 9), and the prompts for the skeleton and styles, the shared tools, the descriptive panels, the regression and classification benchmarks, the tuning and regularization panels, the replication scripts, and the explanatory text. The templates they were based on are in the appendix above, but the versions as sent, with my datasets, models and values filled in, are not available.
-- Any short follow-up messages between them, including a one-word "continue" message.
+Everything I sent to the page-building chat is reproduced above, with two gaps:
+- The block of console values that was pasted with Prompt 10 is an attachment in the chat and is not reproduced here.
+- The explanatory text in Parts 1 to 9 was not requested from the page-building chat with a prompt of its own. It was drafted in a separate AI chat (see the next section) and inserted with Prompt 13. The two files I attached to the chat, the project instructions page and the codebook, are not reproduced here either.
 
 ## How AI was used outside this chat
 Before the page was built, a separate AI chat helped me find candidate datasets, choose and clean the two approved datasets (the cleaning scripts and the codebook), draft the prompts sent to this page-building chat, and review the page and scripts against the acceptance tests. The explanatory text in Parts 1 to 9 started as an AI-drafted version, which I revised and rewrote before it was inserted. Every number in that text was checked against what the page computes.
