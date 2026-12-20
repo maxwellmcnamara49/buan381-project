@@ -379,10 +379,94 @@ Return the updated prompt-log.md and index.html as downloadable files, then:
 (d) the R result from item 4, and the seed table from item 5.
 ````
 
+## Appendix. Prompt templates from the project instructions (Step 6)
+These are the recommended prompts printed in the course project instructions, copied word for word, with the bracketed blanks still blank. They are the templates that the build prompts above followed (for example, the fix list refers to "Prompt 4"). They are **not** the messages as I sent them: the filled-in versions of templates 1 to 9, with my own datasets, models and values in place of the brackets, are listed under "Not available". Template 10 was sent as Prompt 3 above. The "Copy" button labels from the web page are left out.
+
+### Template 1. Set the context and get a plan.
+````text
+Context: I am building a single-file interactive HTML activity for a predictive analytics course. It covers two tasks. The regression task predicts [output] from [inputs] using [dataset]. The classification task predicts [binary output] from [inputs] using [dataset]. My data files and codebook are attached, along with the project instructions.
+Ask: Read the instructions and propose a build plan: the Parts of the page (0 through 9), the panels in each Part, and the JavaScript functions each panel needs. Do not write code yet.
+Constraints: One .html file with its own CSS and JavaScript. No external libraries, no network requests, data embedded in the page.
+Verify: List anything in the instructions that my data cannot support, and any question you need answered before we start.
+````
+
+### Template 2. Page skeleton and styles (HTML and CSS).
+````text
+Context: We agreed on the build plan above.
+Ask: Write the page skeleton: a header, a navigation bar linking to Parts 0 through 9, an empty section for each Part, and my two datasets embedded as JavaScript arrays. Write the CSS for the whole page: headings, explanatory text, panels, controls, tables, and figure captions.
+Constraints: Readable on a laptop and a phone. Controls are labeled and usable by keyboard. One color palette throughout: training data blue, holdout data red.
+Verify: Tell me how to confirm the page opens offline with no console errors, and print the row and column counts of each embedded dataset to the console.
+````
+
+### Template 3. Shared tools (JavaScript).
+````text
+Context: The skeleton is working.
+Ask: Add shared JavaScript helpers used by every panel: a seeded random number generator, a function that partitions rows into training and holdout sets for a given seed and training share, a function that assigns training rows to K folds, a function that standardizes inputs using training means and standard deviations, and chart helpers that draw scatter plots, histograms, bar charts, and line plots as SVG.
+Constraints: Every panel that uses randomness has a seed field, a lock-seed checkbox that starts unchecked, and a Restore defaults link.
+Verify: At seed [10], print the training row indices to the console, and add a button that downloads them as a CSV so my R and Python scripts can use the same rows.
+````
+
+### Template 4. Descriptive panels (Parts 1 and 5).
+````text
+Context: Shared tools are working. My variable types and definitions are in the attached codebook.
+Ask: Build the descriptive section for the [regression / classification] task: a data card, a variable table, a distribution explorer with a variable dropdown and summary statistics, and a correlation matrix with values printed in the cells. For regression, add an input-versus-output scatter with a dropdown for the input. For classification, add class counts, distributions split by class, and a two-input scatter colored by class.
+Constraints: Histograms for numeric variables, bar charts for categorical variables. All charts update when a dropdown changes.
+Verify: Print the mean, median, and standard deviation of every numeric variable so I can check them against my scripts.
+````
+
+### Template 5. Regression candidates and benchmark (Parts 2 and 3).
+````text
+Context: My regression task predicts [output] and has four segments. Segment 1: polynomials of degree 1 to 4 in one input, [key input], the numeric input most highly correlated with the output. Segment 2: a natural cubic regression spline in that same input, with interior knots at evenly spaced quantiles of the training values (default 3 knots, boundary knots at the training minimum and maximum). Segment 3: a linear regression on [list of inputs] with no nonlinear transformations. Segment 4: [my chosen technique: neural network, support vector machine, tree-based model, or k-nearest neighbors] on the same inputs, predicting the numeric output, with default setting [value]. My error metric is [metric], because [reason].
+Ask: Estimate the models in segments 1 to 3 by least squares and the segment 4 model by its own training method, all on the training partition. Build a panel with seed, training share, and K controls that fills a benchmark table with expected in-sample error, K-fold cross-validated error, and holdout error for every model, all in my error metric. Highlight the polynomial degree with the lowest cross-validated error. Add a plot of the three errors against polynomial degree, grouped bars comparing the optimal polynomial, the spline, and the two multivariate models, a plot of the partition with blue dots for training and red triangles for holdout, checkboxes that overlay each bivariate fitted curve, a predicted-versus-actual plot for each multivariate model, and a control for the number of interior knots from 1 to 5 with the knots marked on the scatter. For the bivariate models, also draw a parameter space search diagram on standardized inputs: level curves of the cost over the intercept and slope of the degree-1 model, and over two coefficients I choose for the optimal polynomial with the others held at their estimates, with the least-squares solution marked and a gradient descent path from a starting guess and learning rate I can set.
+Constraints: Everything recomputes when a control changes. All models use the same partition and the same folds. The segment 4 model uses the page seed for any random step. Show each model's equation or description and its parameter count.
+Verify: At the default settings, print every coefficient, the knot positions, and all twenty-one error values to the console.
+````
+
+### Template 6. Classification candidates and benchmark (Parts 6 and 7).
+````text
+Context: My classification candidates are the linear probability model, the logit model, and the probit model, all using the signal [signal equation], plus [my M4 technique] with default setting [value].
+Ask: Estimate all four on the training partition in JavaScript. Estimate logit and probit by an iterative method run to convergence, and show the iteration count. Build the same benchmark panel as the regression task, reporting both accuracy at a 50% threshold and AUC for each model in-sample, cross-validated, and on the holdout rows, with grouped bars instead of a complexity plot. Add the diagnostics for the holdout rows: a labeled confusion matrix with accuracy, sensitivity, and specificity and a selector to switch among the four models, the four ROC curves overlaid on one plot with the random-ranking diagonal and each AUC in the legend, and a threshold slider that updates the matrix and moves a marker along each curve. On a scatter of two inputs I choose, shade each model's predicted regions blue and red.
+Constraints: Report how many LPM fitted values fall below 0 or above 1. [M4 technique] must use the page's seed for any random step.
+Verify: Print each model's coefficients or fitted structure, its confusion matrix, its accuracy, and its AUC on the holdout rows at the default settings.
+````
+
+### Template 7. Tuning and regularization panels (Parts 4 and 8).
+````text
+Context: The [regression / classification] task has these models from the benchmark panel: [list]. I want to tune or regularize each one where that is possible.
+Ask: Build one panel with a model selector. For each model with coefficients, standardize the inputs with training statistics, add a ridge / lasso toggle and a lambda slider on a grid that starts at 0, tune lambda by cross-validation using the same folds as before, and plot each coefficient against lambda. For [the spline / my segment 4 regression technique / my M4 technique], tune [number of interior knots / its control] over a grid by the same cross-validation instead. For every tuned model, plot expected in-sample error in blue and cross-validated error in red against the tuning value with a vertical line at the tuned value. For the bivariate regression models, draw the ridge or lasso constraint region for the current lambda on the parameter space map and mark the regularized solution where the cost contours touch it. Fill a summary table with one row per model: what was tuned, the tuned value, and the holdout error before and after.
+Constraints: Do not penalize the intercept. At lambda = 0 the coefficients must equal the unregularized ones. If a model cannot be tuned or regularized, show "not applicable" in its row with the reason, and tell me why.
+Verify: Print the tuned value and the holdout error before and after for each row of the table.
+````
+
+### Template 8. Replication scripts.
+````text
+Context: The page is complete. Here are the console values it prints at the default settings: [paste].
+Ask: Write one R script and one Python script that load my cleaned data and the exported training row indices, then reproduce every coefficient and every error in both benchmark tables and both regularization tables.
+Constraints: Use the same fold assignments as the page. Comment every step.
+Verify: Have each script print a table comparing its value, the page's value, and the difference, and flag any difference beyond three significant digits.
+````
+
+### Template 9. Explanatory text.
+````text
+Context: Here is the explanatory text I drafted for each Part, and my closing for Part 9: [paste].
+Ask: Place my text at the top of the matching Parts and my closing in Part 9. Point out any number I quote that does not match what the page computes, and any statement that is conceptually wrong. Do not rewrite my text.
+Constraints: Each of Parts 1 through 8 opens with a short explanation of what the panel shows and which controls to move. Explanations are in words and equations, with no code in the prose.
+Verify: List every number quoted in my text beside the value the page computes at the default settings.
+````
+
+### Template 10. Final audit.
+````text
+Context: Attached are my finished page, both scripts, and the project instructions.
+Ask: Audit the page against the six acceptance tests and the rubric. For each item, say pass or fail and quote the evidence.
+Constraints: Do not fix anything yet. Report only.
+Verify: Give me the list of failures in order of the points at risk.
+````
+
+
 ## Not available
 These prompts were sent to the page-building chat before the first prompt above. Their text is no longer in the conversation, so it is not reproduced and has not been reconstructed.
-- The opening prompt: build the single-file page (Parts 0 to 9) and the Python and R replication scripts.
-- Any follow-up prompts for individual panels, tests and the replication scripts that came before the first prompt above, including a one-word "continue" message.
+- The filled-in versions of the build prompts: the opening prompt (plan for the single-file page, Parts 0 to 9), and the prompts for the skeleton and styles, the shared tools, the descriptive panels, the regression and classification benchmarks, the tuning and regularization panels, the replication scripts, and the explanatory text. The templates they were based on are in the appendix above, but the versions as sent, with my datasets, models and values filled in, are not available.
+- Any short follow-up messages between them, including a one-word "continue" message.
 
 ## How AI was used outside this chat
 Before the page was built, a separate AI chat helped me find candidate datasets, choose and clean the two approved datasets (the cleaning scripts and the codebook), draft the prompts sent to this page-building chat, and review the page and scripts against the acceptance tests. The explanatory text in Parts 1 to 9 started as an AI-drafted version, which I revised and rewrote before it was inserted. Every number in that text was checked against what the page computes.
