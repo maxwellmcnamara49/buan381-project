@@ -5,7 +5,7 @@ An interactive, single-file activity (`index.html`) that teaches how to choose a
 - **Regression.** Dataset A, U.S. College Scorecard, 2,997 institutions. Predict median earnings ten years after entry.
 - **Classification.** Dataset B, HMDA 2024, San Diego County, 50,439 cleaned applications (an embedded random sample of 2,500 is used on the page). Predict whether an application is denied.
 
-**Live page:** `<PASTE YOUR GITHUB PAGES LINK HERE>`  
+**Live page:** https://maxwellmcnamara49.github.io/buan381-project/  
 **Repository:** https://github.com/maxwellmcnamara49/buan381-project
 
 ## Open the activity
